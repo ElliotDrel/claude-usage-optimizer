@@ -111,7 +111,7 @@ Codex has its own rolling usage window. To open it at the same times, install th
 CODEX_SENDS=true
 ```
 
-Peak detection still uses Claude data only. If the app runs as a service user (the VM setup), also set `CODEX_HOME` to a folder that user can write to, and run `codex login` as that user with the same `CODEX_HOME`.
+Sends use `gpt-5.6-luna`; set `CODEX_MODEL` if your plan doesn't include it. Peak detection still uses Claude data only. If the app runs as a service user (the VM setup), also set `CODEX_HOME` to a folder that user can write to, and run `codex login` as that user with the same `CODEX_HOME`.
 
 ---
 

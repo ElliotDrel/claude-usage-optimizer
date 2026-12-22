@@ -40,7 +40,7 @@ function buildCommand(
     return {
       args: [
         "exec",
-        "-m", "gpt-5.6-luna",
+        "-m", process.env.CODEX_MODEL?.trim() || "gpt-5.6-luna",
         "-c", "model_reasoning_effort=low",
         "--sandbox", "read-only",
         "--skip-git-repo-check",

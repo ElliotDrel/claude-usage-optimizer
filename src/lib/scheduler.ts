@@ -207,29 +207,30 @@ export function fireTimeToUtcIso(
     );
   }
 
-  // Read the wanted local time as if it were UTC, then see what the timezone's
-  // clock shows at that instant. The gap is the zone's UTC offset.
-  const probeUtc = new Date(
+  const localAsUtc = Date.parse(
     `${localYear}-${localMonth}-${localDay}T${pad(firetime.hour)}:${pad(firetime.minute)}:00Z`
   );
-  const probe = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", {
-      timeZone: safeTimezone,
-      year: "numeric",
-      month: "numeric",
-      day: "numeric",
-      hour: "numeric",
-      minute: "numeric",
-      hourCycle: "h23",
-    })
-      .formatToParts(probeUtc)
-      .map((p) => [p.type, Number(p.value)])
-  );
-  const offsetMs =
-    Date.UTC(probe.year, probe.month - 1, probe.day, probe.hour, probe.minute) -
-    probeUtc.getTime();
+  const clock = new Intl.DateTimeFormat("en-US", {
+    timeZone: safeTimezone,
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    hourCycle: "h23",
+  });
+  // UTC offset of the zone at a given instant: what its clock shows, minus UTC.
+  const offsetAt = (ms: number): number => {
+    const p = Object.fromEntries(
+      clock.formatToParts(ms).map((part) => [part.type, Number(part.value)])
+    );
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - ms;
+  };
 
-  return new Date(probeUtc.getTime() - offsetMs).toISOString();
+  // The first pass can read the offset from the wrong side of a DST change, so
+  // read it again at the instant the first pass found.
+  const firstPass = localAsUtc - offsetAt(localAsUtc);
+  return new Date(localAsUtc - offsetAt(firstPass)).toISOString();
 }
 
 /**
