@@ -4,10 +4,11 @@ import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 
 const PROMPT = "Reply with only: ok";
+// Skip personal add-ons and settings: loading them can take over a minute.
 const COMMANDS = {
-  claude: ["-p", PROMPT, "--model", "haiku", "--no-session-persistence"],
+  claude: ["-p", PROMPT, "--model", "haiku", "--no-session-persistence", "--safe-mode"],
   codex: ["exec", "-c", "model_reasoning_effort=low", "--sandbox", "read-only", "--skip-git-repo-check",
-    "--ephemeral", PROMPT],
+    "--ephemeral", "--ignore-user-config", PROMPT],
 };
 
 // An API key would bill the API instead of using the subscription.
