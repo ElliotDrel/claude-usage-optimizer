@@ -1,57 +1,11 @@
 {
   "name": "claude-usage-optimizer",
-  "version": "1.0.0",
-  "private": false,
+  "version": "2.0.0",
+  "description": "Start your Claude and Codex 5-hour usage windows at the times you choose.",
+  "type": "module",
   "license": "MIT",
   "author": "Elliot Drel",
-  "description": "Detect your Claude usage peak block and anchor sends so two consecutive 5-hour windows cover it — doubling usable hours per subscription.",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/ElliotDrel/claude-usage-optimizer"
-  },
-  "keywords": [
-    "claude",
-    "claude-code",
-    "anthropic",
-    "agent-sdk",
-    "usage-optimization",
-    "openclaw",
-    "claude-agent-sdk"
-  ],
-  "scripts": {
-    "dev": "next dev --hostname localhost --port 3017",
-    "build": "next build",
-    "start": "next start",
-    "start:prod": "next start --hostname 127.0.0.1 --port 3018",
-    "startup:install": "powershell -ExecutionPolicy Bypass -File .\\scripts\\install-startup.ps1",
-    "startup:restart": "powershell -ExecutionPolicy Bypass -File .\\scripts\\restart-startup.ps1",
-    "startup:uninstall": "powershell -ExecutionPolicy Bypass -File .\\scripts\\uninstall-startup.ps1",
-    "lint": "eslint",
-    "test": "tsx --test --test-force-exit test/*.test.ts",
-    "deploy": "git push origin main && gcloud compute ssh claude-optimizer --zone=us-central1-a --command=\"sudo bash /opt/deploy.sh\""
-  },
-  "dependencies": {
-    "@google-cloud/storage": "^7.10.0",
-    "better-sqlite3": "^12.8.0",
-    "date-fns": "^4.1.0",
-    "next": "^16.2.4",
-    "react": "19.2.4",
-    "react-dom": "19.2.4",
-    "recharts": "^3.8.1"
-  },
-  "devDependencies": {
-    "@tailwindcss/postcss": "^4",
-    "@types/better-sqlite3": "^7.6.13",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^9",
-    "eslint-config-next": "16.2.2",
-    "tailwindcss": "^4",
-    "tsx": "^4.21.0",
-    "typescript": "^5"
-  },
-  "allowScripts": {
-    "better-sqlite3": true
-  }
+  "repository": "github:ElliotDrel/claude-usage-optimizer",
+  "engines": { "node": ">=20" },
+  "scripts": { "send": "node send.mjs" }
 }
