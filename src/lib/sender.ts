@@ -78,8 +78,9 @@ function sendTo(
   config: Config,
   opts?: SendOptions
 ): Promise<SendLogRow> {
-  // Codex takes longer to start and answer than Haiku.
-  const timeoutMs = opts?.timeoutMs ?? (provider === "codex" ? 120_000 : 60_000);
+  // Claude must time out before the next 60s scheduler tick, or a hung send goes
+  // out twice. Codex is not awaited, so it can take longer.
+  const timeoutMs = opts?.timeoutMs ?? (provider === "codex" ? 120_000 : 45_000);
   const scheduledFor = opts?.scheduledFor ?? null;
   const isAnchor = opts?.isAnchor ?? 0;
   const startTime = Date.now();
