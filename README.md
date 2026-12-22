@@ -8,7 +8,7 @@ It is one small script with no dependencies, no server and no growing logs.
 
 ## Setup
 
-You need [Node.js](https://nodejs.org) 20 or newer, and the `claude` CLI, the `codex` CLI, or both, up to date and signed in with your subscription. If a send says `failed`, update that CLI first. On Windows, use their native installers, not the npm versions.
+You need [Node.js](https://nodejs.org) 20 or newer, and the `claude` CLI, the `codex` CLI, or both, installed and signed in with your subscription. On Windows, use their native installers, not the npm versions.
 
 ```bash
 git clone https://github.com/ElliotDrel/claude-usage-optimizer.git
