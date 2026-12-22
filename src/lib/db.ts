@@ -35,7 +35,8 @@ CREATE TABLE IF NOT EXISTS send_log (
   duration_ms     INTEGER,
   question        TEXT,
   response_excerpt TEXT,
-  error_message   TEXT
+  error_message   TEXT,
+  provider        TEXT    NOT NULL DEFAULT 'claude'
 );
 
 CREATE INDEX IF NOT EXISTS idx_send_log_fired_at
@@ -103,6 +104,13 @@ function migrateToSimplifiedSchema(db: Database.Database): void {
   migrate();
 }
 
+function addSendLogProvider(db: Database.Database): void {
+  const cols = db.prepare("PRAGMA table_info(send_log)").all() as { name: string }[];
+  if (!cols.some((c) => c.name === "provider")) {
+    db.exec("ALTER TABLE send_log ADD COLUMN provider TEXT NOT NULL DEFAULT 'claude'");
+  }
+}
+
 export function getDb(config: Config): Database.Database {
   if (db) return db;
 
@@ -112,6 +120,7 @@ export function getDb(config: Config): Database.Database {
   db.exec(SCHEMA);
 
   migrateToSimplifiedSchema(db);
+  addSendLogProvider(db);
   return db;
 }
 
@@ -135,6 +144,7 @@ export interface SendLogRow {
   question: string | null;
   response_excerpt: string | null;
   error_message: string | null;
+  provider: "claude" | "codex";
 }
 
 export function insertSnapshot(
@@ -170,8 +180,8 @@ export function insertSendLog(
   const db = getDb(config);
   const stmt = db.prepare(`
     INSERT INTO send_log
-      (fired_at, scheduled_for, is_anchor, status, duration_ms, question, response_excerpt, error_message)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      (fired_at, scheduled_for, is_anchor, status, duration_ms, question, response_excerpt, error_message, provider)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   const result = stmt.run(
@@ -182,7 +192,8 @@ export function insertSendLog(
     data.duration_ms,
     data.question,
     data.response_excerpt,
-    data.error_message
+    data.error_message,
+    data.provider
   );
 
   return {

@@ -43,7 +43,8 @@ CREATE TABLE IF NOT EXISTS send_log (
   duration_ms     INTEGER,
   question        TEXT,
   response_excerpt TEXT,
-  error_message   TEXT
+  error_message   TEXT,
+  provider        TEXT    NOT NULL DEFAULT 'claude'
 );
 `;
 
@@ -282,7 +283,7 @@ describe("scheduler: tick fires due slot (SCHED-11)", () => {
     setMeta(db, "schedule_fires_done", "[]");
     setMeta(db, "paused", "false");
     // Prevent recompute: mark schedule already generated today so tick skips recompute
-    setMeta(db, "schedule_generated_at", "2026-04-20T03:00:00Z");
+    setMeta(db, "schedule_generated_at", "2026-04-20T14:00:00Z");
 
     // Run one tick with a short send timeout so claude CLI doesn't hang the test
     await tickOnce(db, () => frozenNow, 50);

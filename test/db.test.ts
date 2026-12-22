@@ -22,6 +22,7 @@ const config: Config = {
   authMode: "none",
   hasAuth: false,
   demoMode: false,
+  codexSends: false,
 };
 
 function insert(
@@ -154,6 +155,7 @@ describe("db helpers", () => {
         "question",
         "response_excerpt",
         "error_message",
+        "provider",
       ]
     );
 

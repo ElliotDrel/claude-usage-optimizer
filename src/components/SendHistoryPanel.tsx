@@ -81,6 +81,18 @@ export function SendHistoryPanel({ data }: { data: DashboardData | null }) {
                 >
                   {formatTime(entry.firedAt)}
                 </p>
+                {entry.provider === "codex" && (
+                  <span
+                    className="text-[10px] px-1.5 py-0.5 rounded"
+                    style={{
+                      background: "var(--bg-surface)",
+                      color: "var(--text-secondary)",
+                      fontFamily: "var(--font-mono)",
+                    }}
+                  >
+                    Codex
+                  </span>
+                )}
                 {entry.scheduledFor === null && (
                   <span
                     className="text-[10px] px-1.5 py-0.5 rounded"

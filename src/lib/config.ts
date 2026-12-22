@@ -16,6 +16,7 @@ export interface Config {
   authMode: "bearer" | "cookie" | "none";
   hasAuth: boolean;
   demoMode: boolean;
+  codexSends: boolean;
 }
 
 function getCookieValue(cookieHeader: string, name: string): string {
@@ -116,5 +117,6 @@ export function getConfig(): Config {
     authMode,
     hasAuth: demoMode || authMode !== "none",
     demoMode,
+    codexSends: parseBooleanEnv(process.env.CODEX_SENDS) ?? false,
   };
 }

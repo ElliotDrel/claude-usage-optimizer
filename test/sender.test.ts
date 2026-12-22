@@ -23,6 +23,7 @@ const config: Config = {
   authMode: "none",
   hasAuth: false,
   demoMode: false,
+  codexSends: false,
 };
 
 describe("send_log write logic", () => {
@@ -85,6 +86,24 @@ describe("send_log write logic", () => {
     assert.strictEqual(rows.cnt, 1, "Should write exactly one row per send");
   });
 
+  it("sends to Codex only when codexSends is on, and returns the Claude row", async () => {
+    const providersSince = (id: number) =>
+      (getDb(config)
+        .prepare("SELECT provider FROM send_log WHERE id > ? ORDER BY provider")
+        .all(id) as { provider: string }[]).map((r) => r.provider);
+    const lastId = () =>
+      (getDb(config).prepare("SELECT COALESCE(MAX(id), 0) AS id FROM send_log").get() as { id: number }).id;
+
+    let before = lastId();
+    await send(config, { timeoutMs: 50 });
+    assert.deepEqual(providersSince(before), ["claude"]);
+
+    before = lastId();
+    const row = await send({ ...config, codexSends: true }, { timeoutMs: 50 });
+    assert.deepEqual(providersSince(before), ["claude", "codex"]);
+    assert.strictEqual(row.provider, "claude");
+  });
+
   it("send_log row has all required columns populated", async () => {
     const result = await send(config, { timeoutMs: 500 });
 
@@ -125,6 +144,7 @@ describe("send_log write logic", () => {
       question: QUESTIONS[0],
       response_excerpt: "Test response",
       error_message: null,
+      provider: "claude",
     });
 
     assert.ok(row.id > 0, "insertSendLog should return a row with a positive id");

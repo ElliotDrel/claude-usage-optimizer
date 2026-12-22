@@ -103,6 +103,16 @@ CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat-...
 
 The sender uses the same token the Claude Code CLI uses — not an API key. This must be a Pro/Max subscription token.
 
+### Also send to Codex (optional)
+
+Codex has its own rolling usage window. To open it at the same times, install the `codex` CLI, run `codex login`, and add:
+
+```
+CODEX_SENDS=true
+```
+
+Peak detection still uses Claude data only.
+
 ---
 
 ## Verify it's working

@@ -33,7 +33,7 @@ Claude API / claude.ai
          │ at fire time
          ▼
 ┌───────────────────┐
-│     Sender        │  Spawns `claude` CLI with a random question
+│     Sender        │  Spawns `claude` (and optionally `codex`)
 │    sender.ts      │  Logs result (ok/error/timeout) to send_log
 └───────────────────┘
 ```
