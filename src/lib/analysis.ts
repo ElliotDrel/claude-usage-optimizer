@@ -1,7 +1,7 @@
 import type { CollectorState } from "./collector";
 import { computeUsageDelta } from "./usage-window";
 import { type ParsedSnapshot } from "./queries";
-import type { FireTime } from "./schedule";
+import type { ScheduledFire } from "./schedule";
 import { getAppMeta, querySendLog } from "./db";
 import { getConfig } from "./config";
 
@@ -60,8 +60,8 @@ export interface ScheduleData {
     midpoint: number;
     sumDelta: number;
   } | null;
-  scheduleFires: FireTime[];
-  tomorrowFires: FireTime[];
+  scheduleFires: ScheduledFire[];
+  tomorrowFires: ScheduledFire[];
   scheduleGeneratedAt: string | null;
   isPaused: boolean;
   overrideStartTime: string | null;
@@ -266,10 +266,10 @@ function buildUsageInsights(snapshots: ParsedSnapshot[]) {
   };
 }
 
-function shiftFireTimesTomorrow(today: FireTime[]): FireTime[] {
-  return today.map((ft) => ({
-    ...ft,
-    hour: (ft.hour + 24) % 24,
+function shiftFireTimesTomorrow(today: ScheduledFire[]): ScheduledFire[] {
+  return today.map((fire) => ({
+    ...fire,
+    timestamp: new Date(Date.parse(fire.timestamp) + 24 * 60 * 60 * 1000).toISOString(),
   }));
 }
 
@@ -419,7 +419,9 @@ export function buildDashboardData(
     const scheduleFiresJson = meta.get("schedule_fires");
     if (!scheduleFiresJson) return [];
     try {
-      return JSON.parse(scheduleFiresJson) as FireTime[];
+      return (JSON.parse(scheduleFiresJson) as ScheduledFire[]).sort((a, b) =>
+        a.timestamp.localeCompare(b.timestamp)
+      );
     } catch {
       return [];
     }

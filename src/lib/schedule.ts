@@ -7,6 +7,12 @@ export interface FireTime {
   jitterMinutes: number; // always 0 for anchor; 0–5 (integer) for non-anchors
 }
 
+/** A slot as stored in app_meta.schedule_fires. */
+export interface ScheduledFire {
+  timestamp: string; // UTC ISO string
+  isAnchor: boolean;
+}
+
 export interface ScheduleOptions {
   anchorOffsetMinutes?: number; // default: 5
   defaultSeedTime?: string; // default: "05:05"  format "HH:MM"

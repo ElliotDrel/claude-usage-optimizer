@@ -2,36 +2,20 @@
 
 import { useEffect, useState } from "react";
 import type { DashboardData } from "@/lib/analysis";
-import type { FireTime } from "@/lib/schedule";
+import type { ScheduledFire } from "@/lib/schedule";
 
-function formatHHMM(hour: number, minute: number): string {
-  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
-}
-
-function getNextFireIndex(fires: FireTime[], now: number): number {
-  const nowDate = new Date(now);
-  const nowHours = nowDate.getHours();
-  const nowMinutes = nowDate.getMinutes();
-  const nowTotalMinutes = nowHours * 60 + nowMinutes;
-
-  for (let i = 0; i < fires.length; i++) {
-    const fireTotalMinutes = fires[i].hour * 60 + fires[i].minute;
-    if (fireTotalMinutes >= nowTotalMinutes) {
-      return i;
-    }
-  }
-  // All fires are in the past today; next is first fire tomorrow
-  return 0;
+function formatLocalTime(iso: string): string {
+  return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
 function FireTimeRow({
   fire,
-  isAnchor,
   isNextFire,
+  isPast,
 }: {
-  fire: FireTime;
-  isAnchor: boolean;
+  fire: ScheduledFire;
   isNextFire: boolean;
+  isPast: boolean;
 }) {
   return (
     <div
@@ -49,10 +33,10 @@ function FireTimeRow({
             fontWeight: isNextFire ? "600" : "400",
           }}
         >
-          {formatHHMM(fire.hour, fire.minute)}
+          {formatLocalTime(fire.timestamp)}
         </p>
         <p className="text-[10px]" style={{ color: "var(--text-tertiary)" }}>
-          {isAnchor ? "🎯 Anchor" : `+${fire.jitterMinutes}m jitter`}
+          {fire.isAnchor ? "🎯 Anchor" : "Follow-up"}
         </p>
       </div>
       <span
@@ -63,23 +47,14 @@ function FireTimeRow({
           fontFamily: "var(--font-mono)",
         }}
       >
-        {isNextFire ? "Next" : "Pending"}
+        {isNextFire ? "Next" : isPast ? "Passed" : "Pending"}
       </span>
     </div>
   );
 }
 
-function NextFireCountdown({ fires, now }: { fires: FireTime[]; now: number }) {
-  const nextFire = fires[getNextFireIndex(fires, now)];
-  if (!nextFire) return null;
-
-  const nextFireTime = new Date();
-  nextFireTime.setHours(nextFire.hour, nextFire.minute, 0, 0);
-  if (nextFireTime.getTime() < now) {
-    nextFireTime.setDate(nextFireTime.getDate() + 1);
-  }
-
-  const countdownMs = Math.max(0, nextFireTime.getTime() - now);
+function NextFireCountdown({ nextFire, now }: { nextFire: ScheduledFire; now: number }) {
+  const countdownMs = Math.max(0, Date.parse(nextFire.timestamp) - now);
   const countdownSeconds = Math.ceil(countdownMs / 1000);
   const hours = Math.floor(countdownSeconds / 3600);
   const minutes = Math.floor((countdownSeconds % 3600) / 60);
@@ -134,6 +109,9 @@ export function OptimalScheduleCard({ data }: { data: DashboardData | null }) {
 
   const { peakBlock, scheduleFires, tomorrowFires, scheduleGeneratedAt, isPaused } =
     data.scheduleData;
+  const nextFire = [...scheduleFires, ...tomorrowFires].find(
+    (fire) => Date.parse(fire.timestamp) >= now
+  );
 
   return (
     <section
@@ -226,15 +204,15 @@ export function OptimalScheduleCard({ data }: { data: DashboardData | null }) {
           <FireTimeRow
             key={`${activeTab}-${idx}`}
             fire={fire}
-            isAnchor={fire.isAnchor}
-            isNextFire={activeTab === "today" && idx === getNextFireIndex(scheduleFires, now)}
+            isNextFire={fire === nextFire}
+            isPast={Date.parse(fire.timestamp) < now}
           />
         ))}
       </div>
 
       {/* Next fire countdown (only show for Today tab) */}
-      {activeTab === "today" && (
-        <NextFireCountdown fires={scheduleFires} now={now} />
+      {activeTab === "today" && nextFire && (
+        <NextFireCountdown nextFire={nextFire} now={now} />
       )}
 
       {/* Schedule generation timestamp */}

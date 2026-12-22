@@ -14,17 +14,8 @@ import { querySnapshots, getDb } from "./db";
 import { send } from "./sender";
 import { postDiscordNotification } from "./notifier";
 import { peakDetector } from "./peak-detector";
-import { generateSchedule } from "./schedule";
+import { generateSchedule, type ScheduledFire } from "./schedule";
 import { parseSnapshots } from "./queries";
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
-interface ScheduledFire {
-  timestamp: string; // UTC ISO string
-  isAnchor: boolean;
-}
 
 // ---------------------------------------------------------------------------
 // Private helpers
