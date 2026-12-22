@@ -30,7 +30,7 @@ const OVERRIDE_VALIDATORS: Record<string, (v: string) => boolean> = {
  * Returns the newly computed schedule_fires so the client sees the update immediately.
  *
  * Request body: { key: string, value: string }
- * Response: { success: true, key: string, value: string, scheduleFires: FireTime[] | null }
+ * Response: { success: true, key: string, value: string, scheduleFires: ScheduledFire[] | null }
  *
  * Supported keys (per REQUIREMENTS.md DATA-04):
  * - schedule_override_start_time (format "HH:MM")
