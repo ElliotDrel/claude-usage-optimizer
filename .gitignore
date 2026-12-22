@@ -1,4 +1,35 @@
-last-run.txt
-.env*
+# ===== Node / Next.js =====
+**/node_modules/
+**/.next/
+**/out/
+**/build/
+**/.vercel/
+**/coverage/
+**/*.tsbuildinfo
+**/next-env.d.ts
+
+# ===== Python (Claude Message Sender) =====
+**/__pycache__/
+**/*.py[cod]
+**/*$py.class
+**/.venv/
+**/venv/
+**/.pytest_cache/
+
+# ===== Env / secrets =====
+.env
+.env.*
+!.env.example
+
+# ===== Local usage data =====
+**/data/
+
+# ===== Editor / OS =====
 .DS_Store
 Thumbs.db
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+*.pem
