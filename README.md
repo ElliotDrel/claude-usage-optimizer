@@ -14,6 +14,8 @@ The result is roughly twice the usable quota during your peak hours, with no man
 
 → Architecture overview: [ARCHITECTURE.md](./ARCHITECTURE.md)
 
+> **Only want sends at fixed times?** [`simple/`](./simple/README.md) is a small standalone script for that, with no dashboard, usage tracking or automatic timing. Use it instead of the app, not alongside it, or you will send twice.
+
 ---
 
 ## Prerequisites
