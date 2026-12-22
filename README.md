@@ -51,7 +51,7 @@ Check `last-run.txt` after the first scheduled run. If it says `claude: failed` 
 ## Good to know
 
 - **Picking a time:** set the first send about 2 to 3 hours before your busiest stretch, so the window resets partway through it.
-- **Your computer has to be on.** A send missed while it's off or asleep is skipped.
+- **Your computer has to be on, and on Windows you have to be signed in** (a locked screen is fine). Missed sends are skipped.
 - **Why four sends:** a fifth would run past midnight and still hold a window open when the next morning's first send goes out.
 
 ## Looking for the old version?
