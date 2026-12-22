@@ -60,15 +60,17 @@ function buildCommand(
 
 /**
  * send — fire one question at Claude and, when CODEX_SENDS=true, one at Codex.
- * Each writes its own send_log row. Resolves to the Claude row, because the
- * schedule is built around the Claude usage window.
+ * Each writes its own send_log row. Resolves with the Claude row without
+ * waiting for Codex: the scheduler marks a slot done only after this resolves,
+ * so a slow Codex run would make the next tick send the same slot again.
  */
 export async function send(config: Config, opts?: SendOptions): Promise<SendLogRow> {
-  const [claudeRow] = await Promise.all([
-    sendTo("claude", config, opts),
-    ...(config.codexSends ? [sendTo("codex", config, opts)] : []),
-  ]);
-  return claudeRow;
+  if (config.codexSends) {
+    void sendTo("codex", config, opts).catch((err: unknown) =>
+      console.error("[sender] codex:", err)
+    );
+  }
+  return sendTo("claude", config, opts);
 }
 
 function sendTo(
@@ -165,7 +167,9 @@ function sendTo(
           responseExcerpt = stdout.slice(0, 500) || null;
         } else {
           status = "error";
-          errorMessage = stderr || `Exit code ${code}`;
+          // Keep the tail: codex prints its banner and prompt to stderr first, and
+          // Discord rejects alerts over 4096 characters.
+          errorMessage = stderr.slice(-1000) || `Exit code ${code}`;
         }
 
         const row = insertSendLog(config, {
