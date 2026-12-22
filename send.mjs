@@ -6,8 +6,8 @@ import { tmpdir } from "node:os";
 const PROMPT = "Reply with only: ok";
 const COMMANDS = {
   claude: ["-p", PROMPT, "--model", "haiku", "--no-session-persistence"],
-  codex: ["exec", "-m", "gpt-5.6-luna", "-c", "model_reasoning_effort=low", "--sandbox", "read-only",
-    "--skip-git-repo-check", "--ephemeral", PROMPT],
+  codex: ["exec", "-c", "model_reasoning_effort=low", "--sandbox", "read-only", "--skip-git-repo-check",
+    "--ephemeral", PROMPT],
 };
 
 // An API key would bill the API instead of using the subscription.
@@ -35,4 +35,5 @@ console.log(summary);
 // Overwritten every run, so it never grows.
 writeFileSync(new URL("last-run.txt", import.meta.url), `${new Date().toLocaleString()}\n${summary}\n`);
 // A CLI you don't have is fine, as long as one send worked and none failed.
-process.exitCode = results.includes("ok") && results.every((r) => r === "ok" || r === "not found") ? 0 : 1;
+// Exit explicitly: on some Node versions a missing CLI's timeout keeps the script running.
+process.exit(results.includes("ok") && results.every((r) => r === "ok" || r === "not found") ? 0 : 1);

@@ -46,6 +46,8 @@ PATH=/usr/local/bin:/opt/homebrew/bin:/home/you/.local/bin:/usr/bin:/bin
 8 20 * * * node /path/to/claude-usage-optimizer/send.mjs
 ```
 
+Check `last-run.txt` after the first scheduled run. If it says `claude: failed` on a Mac, cron may not be able to read your saved login. Run `claude setup-token` and add `CLAUDE_CODE_OAUTH_TOKEN=<your token>` above the lines you added.
+
 ## Good to know
 
 - **Picking a time:** set the first send about 2 to 3 hours before your busiest stretch, so the window resets partway through it.
