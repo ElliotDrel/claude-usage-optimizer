@@ -24,15 +24,60 @@ function pickQuestion(): string {
   return QUESTIONS[index];
 }
 
-export async function send(
-  config: Config,
-  opts?: {
-    timeoutMs?: number;
-    scheduledFor?: string | null;
-    isAnchor?: number;
+interface SendOptions {
+  timeoutMs?: number;
+  scheduledFor?: string | null;
+  isAnchor?: number;
+}
+
+type Provider = SendLogRow["provider"];
+
+function buildCommand(
+  provider: Provider,
+  question: string
+): { args: string[]; env: NodeJS.ProcessEnv } {
+  if (provider === "codex") {
+    return {
+      args: [
+        "exec",
+        "-m", "gpt-5.6-luna",
+        "-c", "model_reasoning_effort=low",
+        "--sandbox", "read-only",
+        "--skip-git-repo-check",
+        "--ephemeral",
+        question,
+      ],
+      env: process.env,
+    };
   }
+  // claude CLI requires a writable HOME to store its config; service user has HOME=/nonexistent
+  const claudeHome = path.join(os.tmpdir(), "claude-home");
+  return {
+    args: ["-p", question, "--model", "haiku"],
+    env: { ...process.env, HOME: claudeHome },
+  };
+}
+
+/**
+ * send — fire one question at Claude and, when CODEX_SENDS=true, one at Codex.
+ * Each writes its own send_log row. Resolves to the Claude row, because the
+ * schedule is built around the Claude usage window.
+ */
+export async function send(config: Config, opts?: SendOptions): Promise<SendLogRow> {
+  const [claudeRow] = await Promise.all([
+    sendTo("claude", config, opts),
+    ...(config.codexSends ? [sendTo("codex", config, opts)] : []),
+  ]);
+  return claudeRow;
+}
+
+function sendTo(
+  provider: Provider,
+  config: Config,
+  opts?: SendOptions
 ): Promise<SendLogRow> {
-  const timeoutMs = opts?.timeoutMs ?? 60_000;
+  // Codex takes longer to start and answer than Haiku.
+  const timeoutMs = opts?.timeoutMs ?? (provider === "codex" ? 120_000 : 60_000);
   const scheduledFor = opts?.scheduledFor ?? null;
   const isAnchor = opts?.isAnchor ?? 0;
   const startTime = Date.now();
@@ -43,12 +88,11 @@ export async function send(
     const cwd = os.tmpdir();
 
     // T-03-04: Always use array form — never shell: true (prevents injection)
-    // claude CLI requires a writable HOME to store its config; service user has HOME=/nonexistent
-    const claudeHome = path.join(os.tmpdir(), "claude-home");
-    const child = spawn("claude", ["-p", question, "--model", "haiku"], {
+    const { args, env } = buildCommand(provider, question);
+    const child = spawn(provider, args, {
       cwd,
       stdio: ["ignore", "pipe", "pipe"],
-      env: { ...process.env, HOME: claudeHome },
+      env,
     });
 
     let stdout = "";
@@ -76,7 +120,7 @@ export async function send(
 
       const duration = Date.now() - startTime;
       const msg = err instanceof Error ? err.message : String(err);
-      console.error("[sender]", msg);
+      console.error(`[sender] ${provider}:`, msg);
 
       const row = insertSendLog(config, {
         fired_at: new Date().toISOString(),
@@ -87,12 +131,13 @@ export async function send(
         question,
         response_excerpt: null,
         error_message: msg,
+        provider,
       });
 
       // Fire webhook notification on send failure (NOTIFY-01, D-05)
       void postDiscordNotification(
         "Send Failure",
-        `Send scheduled for ${scheduledFor || "manual trigger"} failed with status 'error': ${msg}`,
+        `${provider} send scheduled for ${scheduledFor || "manual trigger"} failed with status 'error': ${msg}`,
         new Date()
       );
 
@@ -132,13 +177,14 @@ export async function send(
           question,
           response_excerpt: responseExcerpt,
           error_message: errorMessage,
+          provider,
         });
 
         // Fire webhook notification on send failure (NOTIFY-01, D-05)
         if (status !== "ok") {
           void postDiscordNotification(
             "Send Failure",
-            `Send scheduled for ${scheduledFor || "manual trigger"} failed with status '${status}': ${errorMessage || "unknown error"}`,
+            `${provider} send scheduled for ${scheduledFor || "manual trigger"} failed with status '${status}': ${errorMessage || "unknown error"}`,
             new Date()
           );
         }

@@ -22,6 +22,7 @@ function makeConfig(overrides: Partial<Config> = {}): Config {
     authMode: "none",
     hasAuth: false,
     demoMode: false,
+  codexSends: false,
     ...overrides,
   };
 }

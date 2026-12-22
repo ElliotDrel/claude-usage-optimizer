@@ -79,6 +79,7 @@ export interface SendLogEntry {
   durationMs: number | null;
   question: string | null;
   responseExcerpt: string | null;
+  provider: "claude" | "codex";
 }
 
 export interface DashboardData {
@@ -452,6 +453,7 @@ export function buildDashboardData(
         durationMs: row.duration_ms,
         question: row.question,
         responseExcerpt: row.response_excerpt,
+        provider: row.provider,
       })
     );
 
