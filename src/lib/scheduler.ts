@@ -160,15 +160,12 @@ function shouldRecomputeSchedule(
  * fireTimeToUtcIso — converts a FireTime (user-local hour/minute) to a UTC
  * ISO timestamp for today's UTC date.
  *
- * Approach: Build the local date string for today using the user's timezone
- * (via Intl.DateTimeFormat). Then construct a Date by trying the ISO string
- * as if UTC; measure the Intl-reported local time for that date; compute the
- * offset difference; subtract to get UTC. DST-aware via Intl.
+ * "Today" is the current date in the user's timezone. DST-aware via Intl.
  *
  * Mitigates T-04-03 (invalid timezone string): wrapped in try/catch with
  * fallback to America/Los_Angeles.
  */
-function fireTimeToUtcIso(
+export function fireTimeToUtcIso(
   firetime: { hour: number; minute: number },
   timezone: string,
   nowFn: () => Date
@@ -210,42 +207,29 @@ function fireTimeToUtcIso(
     );
   }
 
-  // Construct a "local" ISO string and then find the UTC equivalent by
-  // probing: create a Date from the string as if it were UTC, check what
-  // Intl reports for local hour/minute at that UTC moment, and adjust.
-  const localIso = `${localYear}-${localMonth}-${localDay}T${pad(firetime.hour)}:${pad(firetime.minute)}:00`;
-
-  // Probe: interpret as UTC first
-  const probeUtc = new Date(`${localIso}Z`);
-
-  // What does Intl say the local hour is at that UTC moment?
-  const probeLocalParts = new Intl.DateTimeFormat("en-US", {
-    timeZone: safeTimezone,
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(probeUtc);
-
-  const probeLocalHour = parseInt(
-    probeLocalParts.find((p) => p.type === "hour")?.value ?? "0",
-    10
+  // Read the wanted local time as if it were UTC, then see what the timezone's
+  // clock shows at that instant. The gap is the zone's UTC offset.
+  const probeUtc = new Date(
+    `${localYear}-${localMonth}-${localDay}T${pad(firetime.hour)}:${pad(firetime.minute)}:00Z`
   );
-  const probeLocalMinute = parseInt(
-    probeLocalParts.find((p) => p.type === "minute")?.value ?? "0",
-    10
+  const probe = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: safeTimezone,
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      hourCycle: "h23",
+    })
+      .formatToParts(probeUtc)
+      .map((p) => [p.type, Number(p.value)])
   );
+  const offsetMs =
+    Date.UTC(probe.year, probe.month - 1, probe.day, probe.hour, probe.minute) -
+    probeUtc.getTime();
 
-  // Normalize Intl's midnight representation (24 -> 0)
-  const normalizedProbeHour = probeLocalHour === 24 ? 0 : probeLocalHour;
-
-  // Difference in minutes between desired local time and what Intl reports
-  const desiredMinutes = firetime.hour * 60 + firetime.minute;
-  const probeMinutes = normalizedProbeHour * 60 + probeLocalMinute;
-  const offsetMs = (desiredMinutes - probeMinutes) * 60 * 1000;
-
-  // Adjust the UTC probe by the offset to get the correct UTC timestamp
-  const resultUtc = new Date(probeUtc.getTime() - offsetMs);
-  return resultUtc.toISOString();
+  return new Date(probeUtc.getTime() - offsetMs).toISOString();
 }
 
 /**

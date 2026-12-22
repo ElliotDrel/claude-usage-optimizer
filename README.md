@@ -105,13 +105,13 @@ The sender uses the same token the Claude Code CLI uses — not an API key. This
 
 ### Also send to Codex (optional)
 
-Codex has its own rolling usage window. To open it at the same times, install the `codex` CLI, run `codex login`, and add:
+Codex has its own rolling usage window. To open it at the same times, install the `codex` CLI, run `codex login`, and add the line below. On Windows, use the native `codex.exe` installer; the app can't start the npm version.
 
 ```
 CODEX_SENDS=true
 ```
 
-Peak detection still uses Claude data only.
+Peak detection still uses Claude data only. If the app runs as a service user (the VM setup), also set `CODEX_HOME` to a folder that user can write to, and run `codex login` as that user with the same `CODEX_HOME`.
 
 ---
 

@@ -17,7 +17,7 @@ import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
 import Database from "better-sqlite3";
-import { startScheduler, tickOnce } from "../src/lib/scheduler";
+import { startScheduler, tickOnce, fireTimeToUtcIso } from "../src/lib/scheduler";
 
 // Inline minimal schema — mirrors SCHEMA constant from src/lib/db.ts
 const SCHEMA = `
@@ -385,4 +385,21 @@ describe("scheduler: nightly recompute (SCHED-01)", () => {
 
     closeDb(db);
   });
+});
+
+describe("fireTimeToUtcIso", () => {
+  const cases: [string, string, number, number, string][] = [
+    // timezone, now (UTC), hour, minute, expected UTC
+    ["America/New_York", "2026-12-21T12:00:00Z", 5, 5, "2026-12-21T10:05:00.000Z"],
+    ["America/New_York", "2026-12-21T12:00:00Z", 22, 17, "2026-12-22T03:17:00.000Z"],
+    ["America/New_York", "2026-07-01T12:00:00Z", 5, 5, "2026-07-01T09:05:00.000Z"],
+    ["America/Los_Angeles", "2026-12-21T12:00:00Z", 5, 5, "2026-12-21T13:05:00.000Z"],
+    ["Asia/Kolkata", "2026-12-21T12:00:00Z", 5, 5, "2026-12-20T23:35:00.000Z"],
+    ["UTC", "2026-12-21T12:00:00Z", 5, 5, "2026-12-21T05:05:00.000Z"],
+  ];
+  for (const [tz, now, hour, minute, expected] of cases) {
+    it(`${tz} ${hour}:${minute} → ${expected}`, () => {
+      assert.equal(fireTimeToUtcIso({ hour, minute }, tz, () => new Date(now)), expected);
+    });
+  }
 });

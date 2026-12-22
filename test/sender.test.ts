@@ -100,6 +100,10 @@ describe("send_log write logic", () => {
 
     before = lastId();
     const row = await send({ ...config, codexSends: true }, { timeoutMs: 50 });
+    // send() does not wait for Codex, so give its row a moment to land
+    for (let i = 0; i < 50 && providersSince(before).length < 2; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
     assert.deepEqual(providersSince(before), ["claude", "codex"]);
     assert.strictEqual(row.provider, "claude");
   });
